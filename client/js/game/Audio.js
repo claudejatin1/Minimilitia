@@ -1,0 +1,43 @@
+// Sound engine: positional one-shots with occlusion-by-distance filtering, synthesised gunfire, engines and ambience.
+import { WEAPONS } from '@shared/combat/weapons.js';
+import { clamp, mulberry32 } from '@shared/math.js';
+const NAMES = ['cloth', 'magout', 'magin', 'bolt', 'dry', 'swap', 'glass', 'wood', 'thud', 'tick', 'boom', 'splash', 'zip', 'click', 'hover', 'start', 'win', 'lose', 'alert', 'ding', 'whoosh', 'count', 'pickup', 'door', 'metal', 'k_hit', 'k_kill', 'k_step', 'k_land', 'k_impact', 'k_confirm', 'k_level_up', 'k_hurt'];
+// per class: [body Hz, crack brightness, body length, tail length, loudness]
+const GUN = { ar: [150, 0.75, 0.075, 0.42, 1], smg: [210, 0.8, 0.05, 0.26, 0.8], sniper: [95, 0.85, 0.13, 1.25, 1.25], dmr: [120, 0.85, 0.1, 0.8, 1.1], shotgun: [85, 0.55, 0.14, 0.7, 1.2], lmg: [125, 0.7, 0.09, 0.5, 1.05], pistol: [230, 0.85, 0.05, 0.3, 0.8], special: [70, 0.3, 0.2, 0.9, 1] };
+
+export class Sound {
+  constructor(settings) { this.s = settings; this.buf = {}; this.guns = new Map(); this.voices = 0; this.ear = [0, 0, 0]; this.loops = new Map(); }
+  /** Browsers only allow audio after a gesture, so this is called from the first tap. */
+  unlock() {
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = (this.ctx = new C({ latencyHint: 'interactive' })); this.master = c.createGain(); const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.release.value = 0.16; this.master.connect(comp).connect(c.destination); this.fx = c.createGain(); this.mus = c.createGain(); this.amb = c.createGain(); this.fx.connect(this.master); this.mus.connect(this.master); this.amb.connect(this.fx); this.volumes();
+    const base = import.meta.env.BASE_URL + 'audio/'; for (const n of NAMES) fetch(base + n + '.mp3').then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b)).then((b) => { this.buf[n] = b; }).catch(() => {});
+    const len = c.sampleRate * 2, nb = (this.noise = c.createBuffer(1, len, c.sampleRate)), d = nb.getChannelData(0), r = mulberry32(4); for (let i = 0; i < len; i++) d[i] = r() * 2 - 1; if (this.wantMusic) this.music(true); if (this.wantAmb) this.ambience(true);
+  }
+  volumes() { if (!this.ctx) return; const s = this.s; this.master.gain.value = s.master; this.fx.gain.value = s.effects; this.mus.gain.value = s.music * 0.45; }
+  music(on) { this.wantMusic = on; if (!this.ctx) return; if (on && !this.track) { const a = (this.track = new Audio(import.meta.env.BASE_URL + 'audio/music.mp3')); a.loop = true; this.ctx.createMediaElementSource(a).connect(this.mus); } if (this.track) on ? this.track.play().catch(() => {}) : this.track.pause(); }
+  /** Synthesised report: sharp crack, pitched body, filtered tail. Cached per weapon and suppressor state. */
+  gun(id, silent) {
+    const key = id + (silent ? '-s' : ''); if (this.guns.has(key)) return this.guns.get(key); const w = WEAPONS[id], [hz, br, bl, tl, amp] = GUN[w.cls], sr = 32000, r = mulberry32(w.n * 31 + 7), tail = silent ? tl * 0.4 : tl, n = Math.round(sr * (0.06 + bl + tail)), b = this.ctx.createBuffer(1, n, sr), d = b.getChannelData(0), k = 1 + (r() - 0.5) * 0.3, f0 = hz * k * (1 + (32 - Math.min(60, w.dmg)) * 0.004); let lp = 0, lp2 = 0, hp = 0, prev = 0, ph = 0, max = 0; const bow = id === 'crossbow', rocket = id === 'rocket';
+    for (let i = 0; i < n; i++) {
+      const t = i / sr, nz = r() * 2 - 1; hp = nz - prev; prev = nz; const crack = hp * Math.exp(-t * (silent ? 260 : 150)) * br * (silent ? 0.35 : 1); ph += (6.283 * f0 * (1 + 2.6 * Math.exp(-t * 55))) / sr; const body = Math.sin(ph) * Math.exp(-t / bl) * (silent ? 0.35 : 1); const a = clamp(0.5 * Math.exp(-t * 7) + 0.07, 0, 1) * (silent ? 0.5 : 1); lp += (nz - lp) * a; lp2 += (lp - lp2) * a; const tailS = lp2 * Math.exp(-t / (tail * 0.32)) * (silent ? 0.7 : 1.5), mech = Math.sin(6.283 * (1900 + 300 * r()) * t) * Math.exp(-Math.abs(t - 0.045) * 190) * 0.06; let v = crack * 0.75 + body * 0.95 + tailS + mech; if (bow) v = Math.sin(6.283 * 190 * t) * Math.exp(-t * 26) * 0.7 + hp * Math.exp(-t * 90) * 0.4 + Math.sin(6.283 * 880 * t) * Math.exp(-t * 60) * 0.2; if (rocket) v = lp2 * 2.2 * Math.exp(-t * 2.2) + body * 0.8 + hp * Math.exp(-t * 6) * 0.16; v = Math.tanh(v * 1.7); d[i] = v; max = Math.max(max, Math.abs(v)); }
+    const f = Math.min(400, n); for (let i = 0; i < n; i++) d[i] = (d[i] / max) * (i > n - f ? (n - i) / f : 1); const o = { b, amp: amp * (silent ? 0.32 : 1) }; this.guns.set(key, o); return o;
+  }
+  listen(cam) { const p = cam.position, e = cam.matrixWorld.elements; this.ear[0] = p.x; this.ear[1] = p.y; this.ear[2] = p.z; this.rx = e[0]; this.rz = e[2]; }
+  shot(buffer, o = {}) {
+    const c = this.ctx; if (!c || !buffer || c.state !== 'running') return; let vol = o.vol ?? 1, pan = 0, cut = 20000, delay = 0; const src = c.createBufferSource(); src.buffer = buffer; src.playbackRate.value = (o.rate ?? 1) * (1 + (Math.random() - 0.5) * (o.vary ?? 0.06));
+    if (o.p) { const dx = o.p[0] - this.ear[0], dy = o.p[1] - this.ear[1], dz = o.p[2] - this.ear[2], d = Math.hypot(dx, dy, dz), ref = o.ref ?? 6, max = o.max ?? 60; if (d > max) return; vol *= (ref / (ref + Math.max(0, d - ref) * (o.roll ?? 1))) * (1 - (d / max) ** 3); pan = d > 0.8 ? clamp((dx * this.rx + dz * this.rz) / d, -1, 1) * 0.8 : 0; cut = 20000 / (1 + d * (o.dull ?? 0.05)); delay = Math.min(1, d / 340); }
+    if (vol < 0.012 || (this.voices > 26 && vol < 0.25) || this.voices > 44) return; const g = c.createGain(); g.gain.value = vol; let n = src; if (cut < 16000) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; n = n.connect(f); } n = n.connect(g); if (pan && c.createStereoPanner) { const q = c.createStereoPanner(); q.pan.value = pan; n = n.connect(q); } n.connect(o.bus || this.fx); this.voices++; src.onended = () => { this.voices--; }; src.start(c.currentTime + delay + (o.at || 0));
+  }
+  play(name, o) { this.shot(this.buf[name], o); }
+  gunshot(id, silent, p) { if (!this.ctx) return; const g = this.gun(id, silent); this.shot(g.b, { vol: g.amp * (p ? 0.95 : 0.62), p, ref: silent ? 5 : 14, max: silent ? 45 : 420, dull: 0.03, vary: 0.04 }); }
+  /** Continuous sound with live volume and rate. Kinds: jet, engine, water, wind, fire. */
+  loop(key, kind, vol, rate = 1, p = null) {
+    const c = this.ctx; if (!c) return; let L = this.loops.get(key); if (vol < 0.01 && !L) return; if (!L) { const g = c.createGain(); g.gain.value = 0; const pan = c.createStereoPanner?.(); g.connect(pan || this.fx); pan?.connect(this.fx); let src; if (kind === 'engine') { const o = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 420; o.connect(f); const g2 = c.createGain(); g2.gain.value = 0.5; o2.connect(g2).connect(f); f.connect(g); o.start(); o2.start(); src = { set: (r, t) => { o.frequency.setTargetAtTime(38 * r, t, 0.06); o2.frequency.setTargetAtTime(19.3 * r, t, 0.06); f.frequency.setTargetAtTime(220 + 260 * r, t, 0.06); }, stop: () => { o.stop(); o2.stop(); } }; } else { const s = c.createBufferSource(); s.buffer = this.noise; s.loop = true; const f = c.createBiquadFilter(); f.type = kind === 'jet' ? 'bandpass' : 'lowpass'; const F = { jet: 750, water: 900, wind: 320, fire: 1300, chute: 520 }[kind]; f.Q.value = kind === 'jet' ? 0.6 : 0.3; f.frequency.value = F; s.connect(f).connect(g); s.start(0, Math.random()); src = { set: (r, t) => f.frequency.setTargetAtTime(F * r, t, 0.08), stop: () => s.stop() }; } L = { g, pan, src }; this.loops.set(key, L); }
+    if (p) { const dx = p[0] - this.ear[0], dz = p[2] - this.ear[2], d = Math.hypot(dx, p[1] - this.ear[1], dz); vol *= d > 90 ? 0 : 7 / (7 + d); if (L.pan) L.pan.pan.value = d > 1 ? clamp((dx * this.rx + dz * this.rz) / d, -1, 1) * 0.7 : 0; } const t = c.currentTime; L.g.gain.setTargetAtTime(vol, t, 0.07); L.src.set(rate, t); L.t = performance.now(); if (vol < 0.01) { L.idle = (L.idle || 0) + 1; if (L.idle > 60) this.stopLoop(key); } else L.idle = 0;
+  }
+  stopLoop(key) { const L = this.loops.get(key); if (!L) return; this.loops.delete(key); L.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05); setTimeout(() => { L.src.stop(); L.g.disconnect(); }, 300); }
+  /** Fades loops nobody refreshed lately, such as the engine of a vehicle that left view. */
+  sweep() { const n = performance.now(); for (const [k, L] of this.loops) if (n - L.t > 600) this.stopLoop(k); }
+  ambience(on) { this.wantAmb = on; if (!on) { this.stopLoop('wind'); this.stopLoop('sea'); } }
+  pause(p) { if (!this.ctx) return; p ? this.ctx.suspend() : this.ctx.resume(); }
+}

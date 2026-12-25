@@ -47,7 +47,7 @@ export function stepArsenal(a, cmd, m, dt, hooks) {
   const busy = a.swapT > 0 || a.thrT > 0 || a.arm || a.healT > 0;
   if (s) {
     const res = a.infinite ? 999 : a.ammo[s.ammo] || 0;
-    if (a.reloadT > 0) { if (busy || !ok) a.reloadT = 0; else if ((a.reloadT -= dt) <= 0) { a.reloadT = 0; const n = Math.min(s.mag - w.mag, res); w.mag += n; if (!a.infinite) a.ammo[s.ammo] = res - n; } }
+    if (a.reloadT > 0) { if (busy || !ok) a.reloadT = 0; else if ((a.reloadT -= dt) <= 0) { a.reloadT = 0; const n = Math.min(s.mag - w.mag, res); w.mag += n; if (!a.infinite) a.ammo[s.ammo] = res - n; hooks?.loaded?.(); } }
     else if ((hit(BTN.RELOAD) || (w.mag <= 0 && a.cd <= 0.05 && down(BTN.FIRE)) || (w.mag <= 0 && a.cd <= 0 && cmd.auto)) && w.mag < s.mag && res > 0 && !busy && ok) { a.reloadT = s.reload; a.burst = 0; hooks?.reload?.(s); }
     const mode = s.modes[w.mode % s.modes.length] || 'single', trig = hit(BTN.FIRE), hold = down(BTN.FIRE); if (!hold) a.spray = 0;
     if (mode === 'burst' && trig && a.cd <= 0 && !a.burst) a.burst = s.burst; if (mode !== 'burst') a.burst = 0;

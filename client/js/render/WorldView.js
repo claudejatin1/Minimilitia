@@ -108,7 +108,7 @@ export class WorldView {
     if ((this.cullT -= dt) <= 0) {
       this.cullT = 0.2; const far = view ?? this.q.view, k = far / this.q.view, D = (s) => Math.hypot(c.x - s.center.x, c.z - s.center.z) - s.radius;
       for (const t of this.terrain) { const d = Math.max(0, Math.hypot(Math.max(Math.abs(c.x - t.x) - 40, 0), Math.max(Math.abs(c.z - t.z) - 40, 0))); const s = d < this.q.view * 0.14 ? 1 : d < this.q.view * 0.32 ? 2 : d < this.q.view * 0.7 ? 4 : 8; if (t.lod !== s) { t.lod = s; t.m.geometry = this.terrainGeo(t, s); } t.m.visible = d < far * 1.25 + 60; }
-      for (const s of this.statics) s.m.visible = D(s.s) < (s.det ? this.q.detail * k : far); for (const s of this.inst) { const on = D(s.s) < s.max * (s.plant ? 1 : k); for (const m of s.meshes) m.visible = on; } for (const s of this.imps) s.m.visible = D(s.s) < far; for (const s of this.signs) s.visible = s.position.distanceTo(c) < this.q.prop * 1.4;
+      for (const s of this.statics) s.m.visible = D(s.s) < (s.det ? this.q.detail * k : far); for (const s of this.inst) { const on = D(s.s) < s.max * (s.plant ? this.vegCut ?? 1 : k); for (const m of s.meshes) m.visible = on; } for (const s of this.imps) s.m.visible = D(s.s) < far; for (const s of this.signs) s.visible = s.position.distanceTo(c) < this.q.prop * 1.4;
     }
     this.grass?.update(c);
     if (this.lights.length && (this.lightT -= dt) <= 0) { this.lightT = 0.35; const near = this.data.lights.map((l) => [Math.hypot(l.p[0] - c.x, (l.p[1] - c.y) * 1.5, l.p[2] - c.z), l]).sort((a, b) => a[0] - b[0]); this.lights.forEach((L, i) => { const n = near[i]; if (n && n[0] < 40) { L.position.set(...n[1].p); L.color.setHex(n[1].c); L.distance = n[1].r * 1.3; L.intensity = 14; } else L.intensity = 0; }); }

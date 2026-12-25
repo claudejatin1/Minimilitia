@@ -1,0 +1,11 @@
+// Side-view pictures of the real weapon models, rendered once and cached as images.
+import * as THREE from 'three';
+import { createWeapon, weaponMaterial } from '../render/WeaponModels.js';
+const cache = new Map(); let rig;
+export function weaponIcon(renderer, lib, id, att = {}, skin = 0) {
+  const key = id + skin + Object.values(att).sort().join(); if (cache.has(key)) return cache.get(key); if (!lib) return ''; const W = 384, H = 160;
+  if (!rig) { const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10); scene.add(new THREE.HemisphereLight(0xffffff, 0x8a94a0, 2.6)); const d = new THREE.DirectionalLight(0xffffff, 3); d.position.set(2, 3, 1); scene.add(d); rig = { scene, cam, rt: new THREE.WebGLRenderTarget(W, H, { samples: 4, colorSpace: THREE.SRGBColorSpace }), c: Object.assign(document.createElement('canvas'), { width: W, height: H }), mats: {} }; }
+  const { scene, cam, rt, c, mats } = rig, w = createWeapon(id, att, (mats[skin] ??= weaponMaterial({ pbr: true }, lib.camo, skin))), b = new THREE.Box3().setFromObject(w.group), s = b.getSize(new THREE.Vector3()), m = b.getCenter(new THREE.Vector3()), hw = Math.max(s.z / 2, ((s.y / 2) * W) / H) * 1.05; scene.add(w.group); cam.left = -hw; cam.right = hw; cam.top = (hw * H) / W; cam.bottom = -cam.top; cam.position.set(-4, m.y, m.z); cam.lookAt(0, m.y, m.z); cam.updateProjectionMatrix();
+  const a = new THREE.Color(), ca = renderer.getClearAlpha(), old = renderer.getRenderTarget(), sh = renderer.shadowMap.enabled; renderer.getClearColor(a); renderer.setClearColor(0, 0); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); const px = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, H, px); renderer.setRenderTarget(old); renderer.setClearColor(a, ca); renderer.shadowMap.enabled = sh; scene.remove(w.group);
+  const x = c.getContext('2d'), im = x.createImageData(W, H), g = (v) => Math.min(255, 255 * Math.pow(v / 255, 0.62)); for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const p = ((H - 1 - y) * W + i) * 4, q = (y * W + i) * 4; im.data[q] = g(px[p]); im.data[q + 1] = g(px[p + 1]); im.data[q + 2] = g(px[p + 2]); im.data[q + 3] = px[p + 3]; } x.putImageData(im, 0, 0); const u = c.toDataURL('image/png'); cache.set(key, u); return u;
+}
