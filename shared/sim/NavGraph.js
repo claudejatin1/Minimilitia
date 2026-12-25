@@ -33,6 +33,8 @@ export class NavGraph {
   }
   component() { const c = (this.comp = new Int32Array(this.n).fill(-1)); let k = 0; this.sizes = []; for (let i = 0; i < this.n; i++) { if (c[i] >= 0) continue; const st = [i]; c[i] = k; let s = 0; while (st.length) { const q = st.pop(); s++; for (const [j] of this.adj[q]) if (c[j] < 0) { c[j] = k; st.push(j); } } this.sizes.push(s); k++; } this.main = this.sizes.indexOf(Math.max(...this.sizes)); }
   nearest(x, y, z, r = 14, mainOnly = true) { let b = -1, bd = 1e9; this.around(x, z, r, (i) => { if (mainOnly && this.comp[i] !== this.main) return; const d = Math.hypot(this.P[i * 3] - x, this.P[i * 3 + 2] - z) + Math.abs(this.P[i * 3 + 1] - y) * 2.5; if (d < bd) { bd = d; b = i; } }); return b; }
+  /** Closest node that can be walked to directly from a standing position. */
+  start(x, y, z) { const c = []; this.around(x, z, 16, (i) => { if (this.comp[i] !== this.main) return; const d = Math.hypot(this.P[i * 3] - x, this.P[i * 3 + 2] - z), dy = Math.abs(this.P[i * 3 + 1] - y); if (d < 16 && dy < 0.8 + d) c.push([d + dy * 2.5, i]); }); c.sort((a, b) => a[0] - b[0]); for (const [, i] of c.slice(0, 7)) if (this.clear(x, y + 0.05, z, this.P[i * 3], this.P[i * 3 + 1], this.P[i * 3 + 2], false)) return i; return -1; }
   pos(i) { return [this.P[i * 3], this.P[i * 3 + 1], this.P[i * 3 + 2]]; }
   /** A* over the graph. Returns points [x, y, z, tag] or null. */
   path(a, b, maxExpand = 6000) {
