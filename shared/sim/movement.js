@@ -3,7 +3,7 @@ import { MOVE as V, BODY, BTN, MODE, STANCE } from '../constants.js';
 import { clamp, smooth } from '../math.js';
 
 export function createMover(x = 0, y = 0, z = 0, yaw = 0) {
-  return { x, y, z, vx: 0, vy: 0, vz: 0, yaw, pitch: 0, stance: 0, mode: MODE.GROUND, ground: true, fuel: 1, jumps: 0, slideT: 0, slideCd: 0, landT: 0, coyote: 0, prev: 0, vault: null, ladder: -1, ladderCd: 0, speedMul: 1, jetMul: 1, moving: 0 };
+  return { x, y, z, vx: 0, vy: 0, vz: 0, yaw, pitch: 0, stance: 0, mode: MODE.GROUND, ground: true, fuel: 1, jumps: 0, slideT: 0, slideCd: 0, landT: 0, coyote: 0, prev: 0, vault: null, ladder: -1, ladderCd: 0, speedMul: 1, jetMul: 1, moving: 0, chute: 0 };
 }
 /** Fields the server sends for reconciliation, in wire order. */
 export const MOVER_FIELDS = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'fuel', 'slideT', 'slideCd', 'landT', 'coyote', 'ladderCd'];
@@ -69,7 +69,7 @@ export function stepMover(p, cmd, dt, phys, ents, ev) {
     const sprint = down(BTN.SPRINT) && mz > 0.35 && p.stance === 0 && !down(BTN.ADS) && !(down(BTN.FIRE));
     let max = p.stance === 2 ? V.prone : p.stance === 1 ? V.crouch : sprint ? V.sprint : V.run; if (down(BTN.ADS)) max *= p.stance ? 0.8 : V.adsMul; if (mz < -0.1) max *= 0.82; if (p.landT > 0) max *= 0.45; max *= p.speedMul;
     if (p.y < water - 0.35) max *= 0.7;
-    const jet = down(BTN.JET) && p.fuel > 0.012 && p.stance !== 2;
+    const jet = down(BTN.JET) && !p.chute && p.jetMul > 0 && p.fuel > 0.012 && p.stance !== 2;
     if (p.ground) {
       p.coyote = 0.1; p.jumps = 0;
       if (p.slideT > 0) { const f = Math.exp(-1.15 * dt); p.vx *= f; p.vz *= f; p.mode = MODE.SLIDE; }
@@ -90,6 +90,10 @@ export function stepMover(p, cmd, dt, phys, ents, ev) {
     if (!p.ground) p.vy = Math.max(p.vy - V.gravity * dt, -V.terminal); else p.vy = Math.min(p.vy, 0);
   }
 
+  if (p.chute) { // parachute insertion: strong air control, gentle landing
+    const dive = p.pitch < -0.6 ? 1 : 0, sp = dive ? 15 : 12, fall = dive ? -17 : -7.5, f = Math.min(1, dt * 2.2); p.vx += (wx * sp - p.vx) * f; p.vz += (wz * sp - p.vz) * f; p.vy += (fall - p.vy) * f; p.mode = MODE.AIR; p.fuel = 1; p.stance = 0;
+    if (p.ground || swim) p.chute = 0;
+  }
   const wasGround = p.ground, vy = p.vy, snap = wasGround && p.vy <= 0;
   phys.move(p.x, p.y, p.z, p.stance, p.vx * dt, snap ? -0.06 : p.vy * dt, p.vz * dt, snap, ents, tmp);
   const sp0 = Math.hypot(p.vx, p.vz); let mxd = tmp.x, mzd = tmp.z; const climbed = tmp.y;
@@ -103,7 +107,7 @@ export function stepMover(p, cmd, dt, phys, ents, ev) {
   const floor = world.heightAt(p.x, p.z); if (p.y < floor - 0.02 && !underBunker(world, p)) { p.y = floor; tmp.ground = true; }
   if (!swim) {
     if (tmp.ground && p.vy <= 0.01) {
-      if (!wasGround) { if (ev) ev.land = -vy; if (-vy > V.hardLanding * 0.72) p.landT = 0.38; }
+      if (!wasGround) { if (ev) ev.land = -vy; if (-vy > V.hardLanding * 0.72 && !p.chute) p.landT = 0.38; p.chute = 0; }
       p.ground = true; p.vy = 0;
     } else if (p.vy > 0 && tmp.y < p.vy * dt * 0.5) { p.vy = 0; p.ground = false; } else p.ground = false;
   } else if (tmp.ground && p.vy < 0) p.vy = 0;
