@@ -1,8 +1,9 @@
 // Serves the built client and hosts matches over WebSocket on the same port.
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, basename, extname } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { randomInt } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import express from 'express';
@@ -21,6 +22,8 @@ export const lobby = new Lobby({ world, accounts, maxRooms: Number(process.env.M
 const app = express(); app.disable('x-powered-by');
 app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); next(); });
 app.get('/health', (req, res) => { res.setHeader('Access-Control-Allow-Origin', '*'); res.json({ ok: true, players: lobby.clients.size, rooms: lobby.rooms.size, load: Math.round(lobby.load * 100) }); });
+// Scripts and styles are compressed once and kept in memory: 9 MB of code travels as about 2.5 MB.
+const zipped = new Map(); app.get(/^\/assets\/[\w.-]+\.(js|css)$/, (req, res, next) => { const f = join(dist, 'assets', basename(req.path)); if (!/\bgzip\b/.test(req.headers['accept-encoding'] || '') || !existsSync(f)) return next(); if (!zipped.has(f)) zipped.set(f, gzipSync(readFileSync(f), { level: 7 })); res.set({ 'Content-Encoding': 'gzip', 'Cache-Control': 'public, max-age=31536000, immutable', Vary: 'Accept-Encoding' }).type(extname(f)).send(zipped.get(f)); });
 if (existsSync(dist)) { app.use('/assets', express.static(join(dist, 'assets'), { immutable: true, maxAge: '1y' })); app.use(express.static(dist, { maxAge: '1h', setHeaders: (res, p) => { if (p.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); } })); } else app.get('/', (req, res) => res.type('text').send('The client is not built yet. Run "npm run build", or "npm run dev" while developing.'));
 
 const server = http.createServer(app), wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8192, perMessageDeflate: false }), perIp = new Map(), MAX_IP = Number(process.env.MAX_PER_IP) || 16;

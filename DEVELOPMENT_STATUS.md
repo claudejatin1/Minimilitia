@@ -27,7 +27,7 @@ Checked with 20 automated tests, and by playing in a headless desktop browser an
 
 - **Real devices:** frame rate, heat, gyroscope direction and audio delay need testing on actual Android phones. The adaptive settings are written for 2 to 3 GB phones, but 60 FPS there is a goal, not a measured result.
 - iPhones cannot lock landscape or hide the browser bars from a web page. Adding the game to the home screen helps.
-- The first load is about 5 MB compressed, because the physics engine is about 1.7 MB.
+- The first load is about 8 MB (textures, soldier model, physics engine). Later visits use the browser cache.
 - One process is limited to 30 rooms by default. Hundreds of players need more processes behind a router that keeps each room on one of them. No load test has been run.
 - Changing the graphics preset during a match applies to the next match.
 
