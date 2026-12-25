@@ -53,7 +53,7 @@ Loot odds are in `shared/combat/items.js`, weapon stats in `shared/combat/weapon
 
 ## Controls
 
-**Touch:** left thumb moves (push far up to sprint), right side looks, buttons for everything else. The fire button also turns the view while held. Every button can be moved, resized or hidden under **Settings → Controls → Edit layout**. Left-handed mode, gyroscope aiming, aim assist and auto fire are options.
+**Touch:** tap a gun card or the switch button to change guns, and tap the prompt near a gun to pick it up. Left thumb moves (push far up to sprint), right side looks, buttons for everything else. The fire button also turns the view while held. Every button can be moved, resized or hidden under **Settings → Controls → Edit layout**. Left-handed mode, gyroscope aiming, aim assist and auto fire are options.
 
 **Keyboard and mouse:** WASD, mouse, left click fire, right click aim, Space jump, F jetpack, Shift sprint, C crouch or slide, Z prone, R reload, 1 2 3 weapons, G throwable, H heal, E interact, Tab inventory, M map, P scoreboard, T chat, V shoulder, B fire mode, Esc pause.
 

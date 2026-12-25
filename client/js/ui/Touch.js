@@ -6,7 +6,7 @@ import { clamp } from '@shared/math.js';
 // id: [icon, side, x, y, size, name] with x measured from its side and y from the bottom, in % of screen height
 export const LAYOUT = {
   stick: [null, 'l', 27, 29, 34, 'Joystick'], fire: ['fire', 'r', 31, 33, 21, 'Fire'], fire2: ['fire', 'l', 13, 60, 14, 'Left fire'], ads: ['ads', 'r', 12, 55, 14, 'Aim'], jump: ['jump', 'r', 11, 36, 14, 'Jump'], jet: ['jet', 'r', 12, 17, 15, 'Jetpack'], crouch: ['crouch', 'r', 28, 11, 12.5, 'Crouch'], prone: ['prone', 'r', 42.5, 9.5, 11.5, 'Prone'], reload: ['reload', 'r', 49, 23, 11.5, 'Reload'],
-  throw: ['frag', 'r', 33, 53, 12.5, 'Grenade'], heal: ['heal', 'r', 47.5, 40, 11, 'Heal'], sprint: ['run', 'l', 48, 14, 11.5, 'Sprint'], side: ['side', 'r', 27, 67, 9.5, 'Shoulder'], bag: ['bag', 'l', 8, 10, 11, 'Backpack'], chat: ['chat', 'l', 9, 45, 8.5, 'Chat and emotes'],
+  throw: ['frag', 'r', 33, 53, 12.5, 'Grenade'], heal: ['heal', 'r', 47.5, 40, 11, 'Heal'], sprint: ['run', 'l', 48, 14, 11.5, 'Sprint'], side: ['side', 'r', 27, 67, 9.5, 'Shoulder'], bag: ['bag', 'l', 8, 10, 11, 'Backpack'], swap: ['swap', 'r', 47, 53, 11, 'Switch gun'], chat: ['chat', 'l', 9, 45, 8.5, 'Chat and emotes'],
 };
 const HOLD = { jump: 'jump', jet: 'jet', reload: 'reload', throw: 'throw' };
 export class Touch {
