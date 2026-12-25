@@ -9,7 +9,7 @@ import { loadCore, loadTextures, loadCutouts, loadWorld, nextFrame } from './Ass
 import { damp } from '@shared/math.js';
 import { S, resolveQuality } from '../core/settings.js';
 
-const SPOT = { x: -146, z: 153, yaw: 2.6 };
+const SPOT = { x: 143, z: -328, yaw: 0.86 };
 export class Stage {
   constructor(renderer) { this.r = renderer; this.yaw = 0; this.view = 'home'; this.t = 0; this.cx = 0; this.guns = []; }
   async load(progress) {
@@ -21,7 +21,7 @@ export class Stage {
   setView(v) { this.view = v; if (v !== 'loadout') { this.showGun = null; this.refresh(); } }
   drag(dx) { this.yaw += dx * 0.008; this.held = 2; }
   update(dt) {
-    if (!this.ch) return; this.t += dt; if (this.swap >= 0 && (this.swap += dt / 0.5) > 1) this.swap = -1; if ((this.held = (this.held || 0) - dt) < 0) this.yaw *= Math.exp(-dt * 1.6); const V = { home: [4.7, 1.12, 0.0, 1.05], wide: [6.2, 1.5, 0.05, 1.05], look: [3.9, 1.12, 0.03, 1.0], face: [1.75, 1.6, 0.05, 1.52], loadout: [2.6, 1.42, 0.02, 1.25] }[this.view] || [4.6, 1.25, 0, 1.05]; const C = (this.c ??= [...V]); for (let i = 0; i < 4; i++) C[i] = damp(C[i], V[i], 5, dt); const a = this.base + Math.sin(this.t * 0.12) * 0.05, [x, y, z] = this.p; const off = { home: 0.04, look: -0.42, face: -0.24, loadout: -0.4, wide: 0 }[this.view] ?? 0; this.cx = damp(this.cx, off, 5, dt); const sx = Math.sin(a), sz = Math.cos(a), k = innerWidth / innerHeight; this.cam.position.set(x + sx * C[0], y + C[1], z + sz * C[0]); const lat = this.cx * C[0] * 0.5 * Math.min(1.4, k * 0.6); this.cam.lookAt(x + sz * lat, y + C[3], z - sx * lat); this.cam.position.x += sz * lat; this.cam.position.z -= sx * lat; this.cam.updateMatrixWorld();
+    if (!this.ch) return; this.t += dt; if (this.swap >= 0 && (this.swap += dt / 0.5) > 1) this.swap = -1; if ((this.held = (this.held || 0) - dt) < 0) this.yaw *= Math.exp(-dt * 1.6); const V = { home: [4.7, 1.12, 0.0, 1.05], wide: [6.2, 1.5, 0.05, 1.05], look: [3.9, 1.12, 0.03, 1.0], face: [1.75, 1.6, 0.05, 1.52], loadout: [3.1, 1.42, 0.02, 1.12] }[this.view] || [4.6, 1.25, 0, 1.05]; const C = (this.c ??= [...V]); for (let i = 0; i < 4; i++) C[i] = damp(C[i], V[i], 5, dt); const a = this.base + Math.sin(this.t * 0.12) * 0.05, [x, y, z] = this.p; const off = { home: 0.02, look: 0.3, face: 0.16, loadout: 0.09, wide: 0 }[this.view] ?? 0; this.cx = damp(this.cx, off, 5, dt); const sx = Math.sin(a), sz = Math.cos(a), k = innerWidth / innerHeight; this.cam.position.set(x + sx * C[0], y + C[1], z + sz * C[0]); const lat = this.cx * C[0] * 0.5 * Math.min(1.4, k * 0.6); this.cam.lookAt(x + sz * lat, y + C[3], z - sx * lat); this.cam.position.x += sz * lat; this.cam.position.z -= sx * lat; this.cam.updateMatrixWorld();
     this.ch.lod(1, false); this.ch.update(dt, { vx: 0, vz: 0, vy: 0, yaw: a + Math.PI + 0.42 + this.yaw, pitch: 0, stance: 0, mode: 0, ads: false, firing: false, reload: -1, swap: this.swap ?? -1, throwing: -1, heal: 0, dead: false, seat: -1 }); this.f ??= new THREE.Vector3(); this.f.set(x, y + 1, z); this.wv.update(this.cam, dt, Math.min(700, this.q.view)); this.sky.update(this.cam, this.f, dt);
   }
   resize(w, h) { if (this.cam) { this.cam.aspect = w / h; this.cam.fov = w / h < 1 ? 44 : 32; this.cam.updateProjectionMatrix(); } }

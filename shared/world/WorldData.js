@@ -181,6 +181,7 @@ function buildArena() {
     const x = i * cell - half, z = j * cell - half, e = Math.max(Math.abs(x) - X, Math.abs(z) - Z), pool = Math.hypot(x / 1.5, z);
     let h = 3 + (fbm(x / 26, z / 26, 3, 4) - 0.5) * 1.6 + smooth(18, 50, Math.abs(x)) * 2.5;
     h = pool < 11 ? 3 - 4.2 * smooth(11, 6, pool) : h; if (e > -3) h += smooth(-3, 9, e) * (19 + 12 * noise2(x / 13, z / 13, 6)) + smooth(6, 34, e) * 10 * fbm(x / 20, z / 20, 3, 9);
+    const fd = Math.max(0, Math.hypot(Math.max(0, Math.abs(Math.abs(x) - 44) - 8), Math.max(0, Math.abs(z) - 12))); h += (5.4 - h) * smooth(4, 0, fd); // level ground under both team bases
     H[j * s + i] = Math.round(h * 100) / 100;
   }
   const hAt = (x, z) => sampleGrid(H, x, z, half, cell), wood = { m: M.planks, t: 0xc7a878 }, met = { m: M.panel, t: 0x8fa39b };

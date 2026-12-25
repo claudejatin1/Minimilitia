@@ -83,7 +83,7 @@ export class GameRoom {
     p.m.jetMul = inst.jet; p.hist = new History(); p.queue = []; p.bot?.reset(); if (p.bot) { p.bot.dropAt = null; p.ack = 0; } this.emit(this.spawnInfo(p)); this.sendInv(p);
   }
   pickSpawn(p) { let best = null, bs = -1e9; for (const s of this.spawnPool) { if (this.mode.teams === 2 && !this.region && s.team >= 0 && s.team !== p.team) continue; let near = 90, mate = 60; for (const q of this.players.values()) { if (!q.alive || q === p) continue; const d = dist2(q.m.x, q.m.z, s.p[0], s.p[2]); if (this.sameTeam(p, q)) mate = Math.min(mate, d); else near = Math.min(near, d); } const v = Math.min(near, 60) * (near < 14 ? 0.2 : 1) - (this.mode.teams === 2 ? mate * 0.55 : 0) + (this.mode.teams === 2 && s.team === p.team ? 22 : 0) + this.rnd() * 16 - (mate < 1.2 || near < 1.5 ? 200 : 0); if (v > bs) { bs = v; best = s; } } return best || this.world.spawns[0]; }
-  spawnInfo(p, back = 0) { return { t: 'spawn', id: p.id, g: this.gear(p), w: this.wInfo(p), x: r2(p.m.x), y: r2(p.m.y), z: r2(p.m.z), yaw: r2(p.m.yaw), back }; }
+  spawnInfo(p, back = 0) { return { t: 'spawn', id: p.id, g: this.gear(p), w: this.wInfo(p), x: r2(p.m.x), y: r2(p.m.y), z: r2(p.m.z), yaw: r2(p.m.yaw), back, ch: p.m.chute || 0 }; }
   wInfo(p) { const g = current(p.a); return g ? { id: g.id, att: g.att } : null; }
   sendInv(p) { if (!p.client) return; const a = p.a; this.to(p, { t: 'inv', slots: a.slots, ammo: a.ammo, heals: a.heals, thr: a.thr, atts: a.atts, vest: a.vest, helmet: a.helmet, pack: a.pack, cur: a.cur, jet: this.mode.jet, inf: a.infinite }); }
 
@@ -118,7 +118,7 @@ export class GameRoom {
   }
   stepPlayers() {
     const now = this.time; for (const p of this.players.values()) {
-      if (!p.alive) { p.queue.length = 0; if (this.phase === 'live' && this.mode.respawn && now >= p.respawnAt + (p.bot ? 0 : 60000)) this.spawn(p); continue; }
+      if (!p.alive) { p.queue.length = 0; if (this.phase === 'live' && this.mode.respawn && now >= p.respawnAt) this.spawn(p); continue; }
       if (p.bot) this.command(p, p.bot.step(DT)); else { // each tick earns one command; short network hiccups may be caught up, a faster clock may not
         p.budget = Math.min(p.budget + 1, 9); let n = 0; while (p.queue.length && p.budget >= 1 && n < 4) { p.budget--; n++; const c = p.queue.shift(); p.ack = c.seq; this.command(p, c); if (!p.alive) break; } if (!n) { p.idle = (p.idle || 0) + 1; if (p.idle > 20 && p.alive) { this.command(p, { b: 0, mx: 0, mz: 0, yaw: p.m.yaw, pitch: p.m.pitch, ay: p.m.yaw, ap: p.m.pitch, sl: p.a.cur, th: 'frag', vt: now }); } } else p.idle = 0; }
       if (!p.alive) continue; if (p.boost > 0) { p.boost = Math.max(0, p.boost - BOOST.decay * DT); if (p.hp < MAX_HP) p.hp = Math.min(MAX_HP, p.hp + BOOST.heal * DT); } if (this.mode.respawn && now - (p.lastHurt || 0) > 7000 && p.hp < MAX_HP) p.hp = Math.min(MAX_HP, p.hp + 9 * DT); if (p.m.y < -30) this.kill(p, null, 'fall', false); p.hist.push(now, p.veh ? { ...p.m, mode: MODE.VEHICLE } : p.m);

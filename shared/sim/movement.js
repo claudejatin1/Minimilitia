@@ -91,8 +91,8 @@ export function stepMover(p, cmd, dt, phys, ents, ev) {
   }
 
   if (p.chute) { // parachute insertion: strong air control, gentle landing
-    const dive = p.pitch < -0.6 ? 1 : 0, sp = dive ? 15 : 12, fall = dive ? -17 : -7.5, f = Math.min(1, dt * 2.2); p.vx += (wx * sp - p.vx) * f; p.vz += (wz * sp - p.vz) * f; p.vy += (fall - p.vy) * f; p.mode = MODE.AIR; p.fuel = 1; p.stance = 0;
-    if (p.ground || swim) p.chute = 0;
+    const dive = p.pitch < -0.6 && p.y - Math.max(water, world.heightAt(p.x, p.z)) > 26 ? 1 : 0, sp = dive ? 15 : 12, fall = dive ? -17 : -7.5, f = Math.min(1, dt * 2.2); p.vx += (wx * sp - p.vx) * f; p.vz += (wz * sp - p.vz) * f; p.vy += (fall - p.vy) * f; p.mode = MODE.AIR; p.fuel = 1; p.stance = 0;
+    p.ground = false; if (swim) p.chute = 0;
   }
   const wasGround = p.ground, vy = p.vy, snap = wasGround && p.vy <= 0;
   phys.move(p.x, p.y, p.z, p.stance, p.vx * dt, snap ? -0.06 : p.vy * dt, p.vz * dt, snap, ents, tmp);
@@ -107,7 +107,7 @@ export function stepMover(p, cmd, dt, phys, ents, ev) {
   const floor = world.heightAt(p.x, p.z); if (p.y < floor - 0.02 && !underBunker(world, p)) { p.y = floor; tmp.ground = true; }
   if (!swim) {
     if (tmp.ground && p.vy <= 0.01) {
-      if (!wasGround) { if (ev) ev.land = -vy; if (-vy > V.hardLanding * 0.72 && !p.chute) p.landT = 0.38; p.chute = 0; }
+      if (!wasGround) { if (ev) ev.land = p.chute ? Math.min(6, -vy) : -vy; if (-vy > V.hardLanding * 0.72 && !p.chute) p.landT = 0.38; p.chute = 0; }
       p.ground = true; p.vy = 0;
     } else if (p.vy > 0 && tmp.y < p.vy * dt * 0.5) { p.vy = 0; p.ground = false; } else p.ground = false;
   } else if (tmp.ground && p.vy < 0) p.vy = 0;
