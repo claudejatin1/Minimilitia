@@ -2,7 +2,7 @@
 
 A browser-based 3D multiplayer shooter: jetpack arcade combat meets tactical gunplay on a tropical military island. It runs on Android phones and desktop browsers, with nothing to install for players.
 
-**[Play now in your browser](https://claudejatin1.github.io/Minimilitia/)** (solo against bots; online matches need the server, see [Deploy](#deploy))
+**[Play now in your browser](https://claudejatin1.github.io/Minimilitia/)** (solo and online)
 
 **Modes:** Team Deathmatch, Free For All, Mini Militia Arena, Battle Royale, Squad Royale, private rooms with a code.
 **Offline:** the same match code runs inside the browser, so solo games against bots work without a server.
@@ -35,7 +35,7 @@ One Node service hosts both the page and the multiplayer server on one port, usi
 - **Docker:** `docker build -t battleultimate . && docker run -p 3000:3000 -v bu-data:/data battleultimate`
 - **Any Node host:** build with `npm ci --include=dev && npm run build`, start with `npm start`.
 
-GitHub Pages can host only the static page. Solo play works there. Pages serves the committed `play/` folder, so run `npm run build:pages` and commit the result after changing the game. For online play, build with `VITE_SERVER_URL=wss://your-server.example.com`, or enter the address under **Multiplayer**.
+GitHub Pages can host only the static page. Solo play works there. Pages serves the committed `play/` folder, so run `npm run build:pages` and commit the result after changing the game. For online play it connects to `wss://battleultimate.onrender.com`, set in `client/js/net/Connection.js`. To use another server, build with `VITE_SERVER_URL=wss://your-server.example.com`, or enter the address under **Multiplayer**.
 
 Free Render services sleep when idle, so the first visit can take about a minute, and their disk is wiped on restart. Player accounts live in `DATA_DIR/accounts.json`: attach a persistent disk and point `DATA_DIR` at it if you want them to survive.
 
@@ -47,7 +47,7 @@ Free Render services sleep when idle, so the first visit can take about a minute
 | `DATA_DIR` | `./data` | Where accounts are stored |
 | `MAX_ROOMS` | 30 | Rooms per process |
 | `MAX_PER_IP` | see `server/server.js` | Connections per address |
-| `TRUST_PROXY` | off (on for Render) | Read the client address from the proxy header |
+| `TRUST_PROXY` | off (on when Render is detected) | Read the client address from the proxy header |
 
 Loot odds are in `shared/combat/items.js`, weapon stats in `shared/combat/weapons.js`, and match rules in `shared/sim/modes.js`.
 

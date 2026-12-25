@@ -28,8 +28,8 @@ if (existsSync(dist)) { app.use('/assets', express.static(join(dist, 'assets'), 
 
 const server = http.createServer(app), wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8192, perMessageDeflate: false }), perIp = new Map(), MAX_IP = Number(process.env.MAX_PER_IP) || 16;
 wss.on('connection', (ws, req) => {
-  // Behind a proxy such as Render the last forwarded entry is the one the proxy itself added.
-  const ip = (process.env.TRUST_PROXY ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : '') || req.socket.remoteAddress, n = (perIp.get(ip) || 0) + 1; perIp.set(ip, n); const done = () => { const k = perIp.get(ip) - 1; k > 0 ? perIp.set(ip, k) : perIp.delete(ip); };
+  // Render passes through several proxies and puts the visitor first; the later entries are shared by everyone.
+  const ip = (process.env.TRUST_PROXY || process.env.RENDER ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '') || req.socket.remoteAddress, n = (perIp.get(ip) || 0) + 1; perIp.set(ip, n); const done = () => { const k = perIp.get(ip) - 1; k > 0 ? perIp.set(ip, k) : perIp.delete(ip); };
   if (n > MAX_IP) { ws.close(1013, 'Too many connections'); ws.on('close', done); return; } ws.binaryType = 'arraybuffer';
   const c = lobby.connect({ send: (d) => { if (ws.readyState !== 1) return; if (typeof d !== 'string' && ws.bufferedAmount > 200000) return; if (ws.bufferedAmount > 4e6) return ws.terminate(); ws.send(d); }, close: () => ws.close() }); let bin = 90, txt = 40, last = Date.now(), bad = 0; ws.alive = true;
   ws.on('pong', () => { ws.alive = true; });

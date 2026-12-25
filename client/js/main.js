@@ -39,7 +39,7 @@ class App {
   event(c, o) {
     switch (o.t) {
       case 'pong': c.pong(o); return; case 'me': if (!o.offline) { this.me = o; if (o.token) S.token = o.token; if (o.name && o.user) S.name = o.name; save(); this.menu.refresh(); } return; case 'friends': if (this.me) { this.me.friends = o.l; this.menu.refresh(); this.panel.render(); } return; case 'note': this.toast(o.m, 3); return; case 'rooms': this.menu.roomList(o); return;
-      case 'invite': this.invite(o); return; case 'err': this.toast(o.m, 4); if (o.fatal) setTimeout(() => location.reload(), 2500); if (this.joining) { this.joining = false; if (c.offline) c.close(); this.loaded(); this.menu.show(); } return; case 'bye': if (this.game?.conn === c && !this.joining) this.leave(true); return; case 'hi': this.enter(c, o); return;
+      case 'invite': this.invite(o); return; case 'err': this.toast(o.m, 4); if (o.fatal && !sessionStorage.getItem('bu.reloaded')) { sessionStorage.setItem('bu.reloaded', '1'); setTimeout(() => location.reload(), 2500); } if (this.joining) { this.joining = false; if (c.offline) c.close(); this.loaded(); this.menu.show(); } return; case 'bye': if (this.game?.conn === c && !this.joining) this.leave(true); return; case 'hi': this.enter(c, o); return;
     } if (this.game?.conn === c) this.game.event(o);
   }
   invite(o) { const e = h('div.invite.panel', null, h('span', null, h('b', null, o.from), ' invited you'), h('button.btn.sm.go', { onclick: () => { e.remove(); this.join(o.code); } }, 'Join'), h('button.btn.sm', { onclick: () => e.remove() }, 'Later')); root.append(e); setTimeout(() => e.remove(), 20000); this.sound.play('ding'); }
