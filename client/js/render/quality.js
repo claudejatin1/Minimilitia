@@ -1,0 +1,9 @@
+// The five graphics presets. Every value can be overridden from the settings menu.
+export const PRESETS = {
+  ultralow: { label: 'Ultra Low', scale: 0.5, minScale: 0.4, fps: 30, pbr: false, tex: 256, normals: false, shadow: 0, shadowRange: 0, view: 230, detail: 40, prop: 60, fog: 1.9, grass: 0, plants: 3, plantDist: 55, veg: 0.45, particles: 0.3, bloom: false, ao: false, aa: false, lights: 0, shells: false, water: 0, aniso: 1, charFar: 14 },
+  low: { label: 'Low', scale: 0.65, minScale: 0.5, fps: 45, pbr: false, tex: 512, normals: false, shadow: 512, shadowRange: 30, view: 320, detail: 60, prop: 90, fog: 1.45, grass: 0, plants: 4, plantDist: 80, veg: 0.7, particles: 0.5, bloom: false, ao: false, aa: false, lights: 0, shells: false, water: 0, aniso: 2, charFar: 22 },
+  medium: { label: 'Medium', scale: 0.8, minScale: 0.6, fps: 60, pbr: true, tex: 512, normals: true, shadow: 1024, shadowRange: 45, view: 480, detail: 85, prop: 130, fog: 1.1, grass: 1, plants: 6, plantDist: 120, veg: 0.9, particles: 0.8, bloom: false, ao: false, aa: false, lights: 2, shells: true, water: 1, aniso: 4, charFar: 35 },
+  high: { label: 'High', scale: 0.95, minScale: 0.7, fps: 60, pbr: true, tex: 1024, normals: true, shadow: 2048, shadowRange: 65, view: 800, detail: 130, prop: 200, fog: 1, grass: 2, plants: 8, plantDist: 170, veg: 1, particles: 1, bloom: true, ao: false, aa: true, lights: 4, shells: true, water: 1, aniso: 8, charFar: 60 },
+  ultra: { label: 'Ultra', scale: 1, minScale: 0.8, fps: 120, pbr: true, tex: 1024, normals: true, shadow: 4096, shadowRange: 90, view: 1100, detail: 200, prop: 300, fog: 0.9, grass: 3, plants: 10, plantDist: 240, veg: 1, particles: 1.3, bloom: true, ao: true, aa: true, lights: 6, shells: true, water: 1, aniso: 16, charFar: 90 },
+};
+export const ORDER = ['ultralow', 'low', 'medium', 'high', 'ultra'];

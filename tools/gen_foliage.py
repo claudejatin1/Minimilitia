@@ -23,7 +23,7 @@ def finish(im, size):
 def cluster():
     im = Image.new('RGBA', (S, S)); d = ImageDraw.Draw(im); tips = []
     for k in range(9):
-        a = -np.pi / 2 + (k - 4) * .36 + rng.normal(0, .08); L = rng.uniform(300, 440); x, y = S / 2, S * .93; pts = [(x, y)]
+        a = -np.pi / 2 + (k - 4) * .27 + rng.normal(0, .06); L = rng.uniform(260, 430); x, y = S / 2, S * .93; pts = [(x, y)]
         for i in range(8): a += rng.normal(0, .07); x += np.cos(a) * L / 8 * 1.6; y += np.sin(a) * L / 8 * 1.6; pts.append((x, y)); tips.append((x, y, a))
         d.line(pts, fill=(86, 66, 44, 255), width=8)
     items = [(tx + rng.normal(0, 34), ty + rng.normal(0, 34), ta + rng.normal(0, 1.1)) for tx, ty, ta in tips for _ in range(9)]; rng.shuffle(items)
@@ -37,8 +37,8 @@ def pine():
         for i in range(n):
             t = i / n; px, py = x + np.cos(a) * L * t, y + np.sin(a) * L * t + 40 * t * t
             for s in (-1, 1):
-                nl = rng.uniform(44, 70) * (1 - .45 * t); aa = a + s * rng.uniform(.5, .95); c = lerpc((30, 58, 38), (92, 130, 70), rng.random() * .7 + .3 * t); d.line([(px, py), (px + np.cos(aa) * nl, py + np.sin(aa) * nl)], fill=c + (255,), width=5)
-            if depth and i % 9 == 5 and t < .85: twig(px, py, a + (1 if (i // 9) % 2 else -1) * .72, L * .48 * (1 - t * .5), w * .6, 0)
+                nl = rng.uniform(62, 92) * (1 - .45 * t); aa = a + s * rng.uniform(.5, .95); c = lerpc((30, 58, 38), (92, 130, 70), rng.random() * .7 + .3 * t); d.line([(px, py), (px + np.cos(aa) * nl, py + np.sin(aa) * nl)], fill=c + (255,), width=5)
+            if depth and i % 9 == 5 and t < .85: twig(px, py, a + (1 if (i // 9) % 2 else -1) * .72, L * .55 * (1 - t * .5), w * .6, 0)
         d.line([(x, y), (x + np.cos(a) * L, y + np.sin(a) * L + 40)], fill=(84, 62, 42, 255), width=int(w))
     twig(S * .5, S * .97, -np.pi / 2, S * .88, 13, 1); return im
 def palm():

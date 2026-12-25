@@ -92,7 +92,7 @@ def concrete():
     c = ramp(n * .6 + st * .4, [(0, '#76736c'), (.4, '#9a978f'), (.62, '#b0ada4'), (1, '#c9c5ba')]) * (.8 + .2 * crack[..., None])
     save(0, c, h, .82 + (n - .5) * .3, .7)
 def plaster():
-    n, f = spec(11, 2), spec(12, 1, 30); peel = ss(.655, .685, spec(13, 2.1, 2) + (f - .5) * .12); st = spec(14, 2.5, 1, 80, 4, .4)
+    n, f = spec(11, 2), spec(12, 1, 30); peel = ss(.735, .755, spec(13, 2.1, 2) + (f - .5) * .12); st = spec(14, 2.5, 1, 80, 4, .4)
     h = .6 + (f - .5) * .12 + (n - .5) * .08 - peel * .22
     c = ramp(st * .5 + n * .5, [(0, '#b7b2a8'), (.45, '#dedad0'), (1, '#f4f1e9')])
     c = mix(c, ramp(f, [(0, '#8c8276'), (1, '#b3a798')]), peel)
@@ -134,7 +134,7 @@ def asphalt():
     f1, f2, cid = worley(71, 110); rnd = np.random.default_rng(72).random(110 * 110).astype(np.float32)[cid]; g, n = spec(73, 2.3), spec(74, 1, 40)
     crack = 1 - ss(0, .009, np.abs(spec(75, 2.6, 2) - .5)); crack *= ss(.5, .6, spec(76, 2, 1, 12)); patch = ss(.61, .625, spec(77, 2.8, 1, 24))
     h = (1 - ss(.1, .6, f1)) * .45 + n * .12; c = ramp(rnd * .4 + n * .3 + g * .3, [(0, '#35363a'), (.5, '#54555a'), (1, '#77787b')])
-    c = mix(c, c * .82, patch); c = mix(c, col('#1d1c1c'), crack * .85); save(7, c, h * (1 - patch * .3) - crack * .4 + .3, .9 - patch * .15, .55, .4)
+    c = mix(c, c * .9, patch); c = mix(c, col('#1d1c1c'), crack * .85); save(7, c, h * (1 - patch * .3) - crack * .4 + .3, .9 - patch * .15, .55, .4)
 def dirt():
     n, f, g = spec(81, 1.9), spec(82, 1.1, 20), spec(83, 2.4); f1, _, cid = worley(84, 46); s = np.random.default_rng(85).random(46 * 46).astype(np.float32)[cid]
     st = (1 - ss(.13, .22, f1)) * (s > .72); c = ramp(n * .6 + f * .4, [(0, '#5f4a35'), (.4, '#86694b'), (.65, '#a18461'), (1, '#c2a67e')])
@@ -202,8 +202,14 @@ def cliff():
     a = spec(231, 2.1, 1, 300, .6, 3.5); b = 1 - np.abs(spec(232, 2, 2, 200, 2.5, .8) * 2 - 1); f = spec(233, 1, 24); h = a * .5 + b * .35 + f * .12
     c = ramp(a * .6 + b * .3 + f * .1, [(0, '#4b4238'), (.4, '#7a6d5b'), (.62, '#9c8d75'), (1, '#c9b998')]); c = mix(c, col('#6d7a3c'), ss(.58, .75, spec(234, 2.4)) * .5); save(23, c, h, .9, 1.2, .6)
 
+def camo():
+    a, b, c, w = spec(301, 2.4, 2, 60, 1, 1.5), spec(302, 2.3, 2, 70, 1, 1.5), spec(303, 2.2, 3, 80, 1, 1.6), spec(304, 2.7, 1, 26)
+    m = np.stack([ss(.53, .54, a), ss(.56, .57, b), ss(.6, .61, c)], -1); Image.fromarray((m * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(f'{OUT}/camo.webp', quality=82)
+    dx = (np.roll(w, -1, 1) - np.roll(w, 1, 1)) * 9; dy = (np.roll(w, -1, 0) - np.roll(w, 1, 0)) * 9; f = spec(305, 1, 60); k = 1 / np.sqrt(dx * dx + dy * dy + 1)
+    Image.fromarray((np.stack([-dx * k * .5 + .5, dy * k * .5 + .5, f], -1) * 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(f'{OUT}/cloth.webp', quality=88)
+
 LAYERS = [concrete, plaster, brick, corrugated, panel, woodplanks, rooftile, asphalt, dirt, grass, sand, rock, gravel, floortile, stoneblock, container, rust, fabric, parquet, paving, bark, window, litter, cliff]
-def run(i): LAYERS[i]()
+def run(i): (camo if i == 99 else LAYERS[i])()
 if __name__ == '__main__':
-    ids = [int(a) for a in sys.argv[1:]] or range(len(LAYERS))
+    ids = [int(a) for a in sys.argv[1:]] or [*range(len(LAYERS)), 99]
     with ProcessPoolExecutor(4) as ex: list(ex.map(run, ids))
